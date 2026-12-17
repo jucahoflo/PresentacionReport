@@ -3,22 +3,141 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PresentacionReport — Generador de presentaciones</title>
+  <title>PresentacionReport — Generador futurista</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header>
-    <h1>PresentacionReport</h1>
-    <p>Sube imágenes, escribe el reporte de cada una y exporta una presentación interactiva.</p>
+  <div class="bg-grid"></div>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">PR</div>
+      <div>
+        <h1>PresentacionReport</h1>
+        <p>Generador de presentaciones interactivas · estilo profesional</p>
+      </div>
+    </div>
   </header>
+
   <main>
-    <section class="uploader">
-      <label for="fileInput" class="btn">Agregar imágenes</label>
-      <input id="fileInput" type="file" accept="image/*" multiple hidden />
-      <button id="exportBtn" class="btn btn-primary" disabled>Exportar presentación</button>
+    <section class="uploader glass">
+      <div class="uploader-actions">
+        <label for="fileInput" class="btn btn-glow">＋ Agregar imágenes</label>
+        <input id="fileInput" type="file" accept="image/*" multiple hidden />
+
+        <label for="logoInput" class="btn">◈ Agregar logo</label>
+        <input id="logoInput" type="file" accept="image/*" hidden />
+
+        <label for="importInput" class="btn">↺ Abrir presentación</label>
+        <input id="importInput" type="file" accept=".html,text/html" hidden />
+
+        <button id="exportBtn" class="btn btn-primary btn-glow" disabled>⤓ Exportar presentación</button>
+        <button id="newBtn" class="btn btn-danger">✕ Nueva presentación</button>
+      </div>
+      <div class="uploader-hint">
+        <span>Imágenes: <strong id="countImages">0</strong></span>
+        <span>Logo: <strong id="logoStatus">No</strong></span>
+      </div>
     </section>
+
+    <section class="config glass">
+      <div class="section-head">
+        <h2>Configuración de la presentación</h2>
+        <span class="pill">Diseño y efectos</span>
+      </div>
+
+      <div class="config-grid">
+        <div class="field">
+          <label for="presTitle">Título de la presentación</label>
+          <input id="presTitle" type="text" placeholder="Mi presentación" />
+        </div>
+
+        <div class="field">
+          <label for="authorName">Autor</label>
+          <input id="authorName" type="text" placeholder="Nombre del autor" />
+        </div>
+
+        <div class="field">
+          <label for="institution">Institución / Empresa</label>
+          <input id="institution" type="text" placeholder="Institución" />
+        </div>
+
+        <div class="field">
+          <label for="presDate">Fecha</label>
+          <input id="presDate" type="text" placeholder="2026" />
+        </div>
+
+        <div class="field">
+          <label for="transition">Transición entre diapositivas</label>
+          <select id="transition">
+            <option value="slide">Slide</option>
+            <option value="fade">Fade</option>
+            <option value="zoom">Zoom</option>
+            <option value="convex">Convex</option>
+            <option value="concave">Concave</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="transitionSpeed">Velocidad de transición</label>
+          <select id="transitionSpeed">
+            <option value="default">Normal</option>
+            <option value="fast">Rápida</option>
+            <option value="slow">Lenta</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fragmentEffect">Efecto de aparición del texto</label>
+          <select id="fragmentEffect">
+            <option value="none">Sin efecto (todo visible)</option>
+            <option value="fragment">Fundido</option>
+            <option value="fragment fade-up">Deslizar hacia arriba</option>
+            <option value="fragment fade-down">Deslizar hacia abajo</option>
+            <option value="fragment fade-left">Deslizar hacia la izquierda</option>
+            <option value="fragment fade-right">Deslizar hacia la derecha</option>
+            <option value="fragment zoom-in">Zoom de entrada</option>
+            <option value="fragment highlight-red">Resaltar en rojo</option>
+            <option value="fragment highlight-blue">Resaltar en azul</option>
+            <option value="fragment highlight-green">Resaltar en verde</option>
+          </select>
+        </div>
+
+        <div class="field field-check">
+          <label>
+            <input id="autoAnimate" type="checkbox" />
+            Animación automática entre diapositivas
+          </label>
+        </div>
+
+        <div class="field field-check">
+          <label>
+            <input id="enableZoom" type="checkbox" checked />
+            Activar lupa de zoom en la presentación
+          </label>
+        </div>
+      </div>
+
+      <div class="logo-preview" id="logoPreview" hidden>
+        <span>Logo actual:</span>
+        <img id="logoImg" alt="Logo" />
+        <button id="removeLogo" class="btn btn-small">Quitar logo</button>
+      </div>
+    </section>
+
     <section id="items" class="items"></section>
   </main>
+
+  <div id="lupaOverlay" class="lupa-overlay" hidden>
+    <div class="lupa-box">
+      <img id="lupaImg" alt="Zoom" />
+      <button id="lupaClose" class="lupa-close">✕</button>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
