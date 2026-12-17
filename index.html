@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PresentacionReport — Generador de presentaciones</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>PresentacionReport</h1>
+    <p>Sube imágenes, escribe el reporte de cada una y exporta una presentación interactiva.</p>
+  </header>
+  <main>
+    <section class="uploader">
+      <label for="fileInput" class="btn">Agregar imágenes</label>
+      <input id="fileInput" type="file" accept="image/*" multiple hidden />
+      <button id="exportBtn" class="btn btn-primary" disabled>Exportar presentación</button>
+    </section>
+    <section id="items" class="items"></section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
