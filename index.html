@@ -70,6 +70,54 @@
         </div>
 
         <div class="field">
+          <label for="fontFamily">Tipografía principal</label>
+          <select id="fontFamily">
+            <option value="Inter">Inter (moderna, limpia)</option>
+            <option value="Montserrat">Montserrat (geométrica, elegante)</option>
+            <option value="Poppins">Poppins (amigable, redonda)</option>
+            <option value="Roboto">Roboto (clásica, neutra)</option>
+            <option value="Space Grotesk">Space Grotesk (futurista)</option>
+            <option value="Oswald">Oswald (condensada, impacto)</option>
+            <option value="Playfair Display">Playfair Display (serif elegante)</option>
+            <option value="Lora">Lora (serif editorial)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="textSize">Tamaño de letra del reporte</label>
+          <select id="textSize">
+            <option value="small">Pequeño</option>
+            <option value="normal" selected>Normal</option>
+            <option value="large">Grande</option>
+            <option value="xlarge">Muy grande</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="background">Fondo de la presentación</label>
+          <select id="background">
+            <option value="aurora">Aurora (degradado azul/violeta)</option>
+            <option value="midnight">Midnight (azul profundo)</option>
+            <option value="nebula">Nebula (violeta/rosa)</option>
+            <option value="emerald">Emerald (verde tecnológico)</option>
+            <option value="sunset">Sunset (atardecer cálido)</option>
+            <option value="grid">Grid (cuadrícula técnica)</option>
+            <option value="glass">Glass (cristal oscuro)</option>
+            <option value="minimal">Minimal (claro y limpio)</option>
+            <option value="neon">Neon (negro con acentos)</option>
+            <option value="ocean">Ocean (azul océano profundo)</option>
+            <option value="cyberpunk">Cyberpunk (negro, magenta y cian)</option>
+            <option value="forest">Forest (verde bosque)</option>
+            <option value="royal">Royal (azul rey y dorado)</option>
+            <option value="rose">Rose (rosa suave y blanco)</option>
+            <option value="mono">Mono (blanco y negro editorial)</option>
+            <option value="sky">Sky (cielo claro y azul)</option>
+            <option value="lava">Lava (negro y rojo intenso)</option>
+            <option value="ice">Ice (azul hielo y blanco)</option>
+          </select>
+        </div>
+
+        <div class="field">
           <label for="transition">Transición entre diapositivas</label>
           <select id="transition">
             <option value="slide">Slide</option>
@@ -128,12 +176,40 @@
       </div>
     </section>
 
+    <!-- Vista previa en vivo -->
+    <section class="preview glass">
+      <div class="section-head">
+        <h2>Vista previa en vivo</h2>
+        <span class="pill" id="previewCounter">Portada</span>
+      </div>
+
+      <div class="preview-shell">
+        <div class="preview-stage" id="previewStage">
+          <div class="preview-slide" id="previewSlide"></div>
+        </div>
+
+        <div class="preview-controls">
+          <button id="previewPrev" class="btn btn-small" disabled>← Anterior</button>
+          <span id="previewLabel" class="preview-label">Portada</span>
+          <button id="previewNext" class="btn btn-small" disabled>Siguiente →</button>
+        </div>
+      </div>
+    </section>
+
     <section id="items" class="items"></section>
   </main>
 
   <div id="lupaOverlay" class="lupa-overlay" hidden>
     <div class="lupa-box">
-      <img id="lupaImg" alt="Zoom" />
+      <div class="lupa-toolbar">
+        <button id="lupaZoomOut" title="Alejar">−</button>
+        <span id="lupaZoomLabel">100%</span>
+        <button id="lupaZoomIn" title="Acercar">＋</button>
+        <button id="lupaZoomReset" title="Restablecer">100%</button>
+      </div>
+      <div id="lupaViewport" class="lupa-viewport">
+        <img id="lupaImg" alt="Zoom" draggable="false" />
+      </div>
       <button id="lupaClose" class="lupa-close">✕</button>
     </div>
   </div>
