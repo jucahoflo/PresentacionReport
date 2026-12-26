@@ -7,6 +7,7 @@ const removeLogoBtn = document.getElementById("removeLogo");
 const itemsEl = document.getElementById("items");
 const exportBtn = document.getElementById("exportBtn");
 const newBtn = document.getElementById("newBtn");
+const addTextSlideBtn = document.getElementById("addTextSlideBtn");
 const lupaOverlay = document.getElementById("lupaOverlay");
 const lupaImg = document.getElementById("lupaImg");
 const lupaClose = document.getElementById("lupaClose");
@@ -15,7 +16,7 @@ const lupaZoomIn = document.getElementById("lupaZoomIn");
 const lupaZoomOut = document.getElementById("lupaZoomOut");
 const lupaZoomReset = document.getElementById("lupaZoomReset");
 const lupaZoomLabel = document.getElementById("lupaZoomLabel");
-const countImagesEl = document.getElementById("countImages");
+const countSlidesEl = document.getElementById("countSlides");
 const logoStatusEl = document.getElementById("logoStatus");
 
 const previewStage = document.getElementById("previewStage");
@@ -25,6 +26,16 @@ const previewLabel = document.getElementById("previewLabel");
 const previewPrev = document.getElementById("previewPrev");
 const previewNext = document.getElementById("previewNext");
 
+/*
+  items: cada elemento tiene:
+  {
+    kind: "image" | "text",
+    dataUrl: string (solo image),
+    caption: string,
+    title: string (solo text),
+    notes: string
+  }
+*/
 const items = [];
 let logoDataUrl = null;
 let previewIndex = 0;
@@ -44,7 +55,7 @@ const cfg = {
   enableZoom: document.getElementById("enableZoom"),
 };
 
-/* ===== Temas de fondo (18 fondos) ===== */
+/* ===== Temas de fondo ===== */
 const bgThemes = {
   aurora: {
     body: "radial-gradient(1200px 800px at 15% -10%, #16306b 0%, transparent 55%), radial-gradient(1000px 700px at 110% 10%, #4a1d7a 0%, transparent 50%), #070a12",
@@ -223,26 +234,40 @@ function updatePreview(resetIndex) {
       </div>`;
   } else {
     const item = items[previewIndex - 1];
-    const lines = item.caption.split("\n").filter((l) => l.trim() !== "");
-    const captionHtml = lines
-      .map((line) => {
-        const content = escapeHtml(line);
-        if (fragmentEffect === "none") return "<p>" + content + "</p>";
-        return '<p class="' + fragmentEffect + '">' + content + "</p>";
-      })
-      .join("");
-    inner = `
-      <div class="pv-frame" style="background:${theme.card};border:1px solid ${theme.cardBorder};">
-        <img src="${item.dataUrl}" alt="" style="max-height: 46%;" />
-        <div class="pv-caption" style="font-size:${textSize};color:${theme.text};">${captionHtml}</div>
-      </div>`;
+    if (item.kind === "text") {
+      const lines = item.caption.split("\n").filter((l) => l.trim() !== "");
+      const bodyHtml = lines
+        .map((line) => {
+          const content = escapeHtml(line);
+          if (fragmentEffect === "none") return "<p>" + content + "</p>";
+          return '<p class="' + fragmentEffect + '">' + content + "</p>";
+        })
+        .join("");
+      inner = `
+        <div class="pv-cover-card" style="background:${theme.card};border:1px solid ${theme.cardBorder};">
+          ${item.title ? '<h2 style="margin:0 0 10px;color:' + theme.text + ';font-size:22px;">' + escapeHtml(item.title) + '</h2>' : ""}
+          <div class="pv-caption" style="font-size:${textSize};color:${theme.text};">${bodyHtml}</div>
+        </div>`;
+    } else {
+      const lines = item.caption.split("\n").filter((l) => l.trim() !== "");
+      const captionHtml = lines
+        .map((line) => {
+          const content = escapeHtml(line);
+          if (fragmentEffect === "none") return "<p>" + content + "</p>";
+          return '<p class="' + fragmentEffect + '">' + content + "</p>";
+        })
+        .join("");
+      inner = `
+        <div class="pv-frame" style="background:${theme.card};border:1px solid ${theme.cardBorder};">
+          <img src="${item.dataUrl}" alt="" style="max-height: 46%;" />
+          <div class="pv-caption" style="font-size:${textSize};color:${theme.text};">${captionHtml}</div>
+        </div>`;
+    }
   }
 
   previewSlide.innerHTML = inner;
   previewSlide.classList.add("fade-in");
-  requestAnimationFrame(() => {
-    previewSlide.classList.remove("fade-in");
-  });
+  requestAnimationFrame(() => previewSlide.classList.remove("fade-in"));
 }
 
 function updatePreviewControls() {
@@ -256,32 +281,19 @@ function updatePreviewControls() {
 }
 
 previewPrev.addEventListener("click", () => {
-  if (previewIndex > 0) {
-    previewIndex--;
-    updatePreview(false);
-  }
+  if (previewIndex > 0) { previewIndex--; updatePreview(false); }
 });
-
 previewNext.addEventListener("click", () => {
   const total = items.length + 1;
-  if (previewIndex < total - 1) {
-    previewIndex++;
-    updatePreview(false);
-  }
+  if (previewIndex < total - 1) { previewIndex++; updatePreview(false); }
 });
 
 /* ===== Lupa ===== */
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
 const ZOOM_STEP = 0.25;
-let zoomScale = 1;
-let panX = 0;
-let panY = 0;
-let dragging = false;
-let dragStartX = 0;
-let dragStartY = 0;
-let dragOriginX = 0;
-let dragOriginY = 0;
+let zoomScale = 1, panX = 0, panY = 0;
+let dragging = false, dragStartX = 0, dragStartY = 0, dragOriginX = 0, dragOriginY = 0;
 
 function applyLupaTransformWithBase() {
   const base = parseFloat(lupaImg.dataset.baseScale || "1");
@@ -336,26 +348,21 @@ function closeLupa() {
 lupaZoomIn.addEventListener("click", () => setZoom(zoomScale + ZOOM_STEP));
 lupaZoomOut.addEventListener("click", () => setZoom(zoomScale - ZOOM_STEP));
 lupaZoomReset.addEventListener("click", () => { zoomScale = 1; panX = 0; panY = 0; applyLupaTransformWithBase(); });
-
 lupaViewport.addEventListener("wheel", (e) => {
   e.preventDefault();
   const delta = e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP;
   setZoom(zoomScale + delta);
 }, { passive: false });
-
 lupaViewport.addEventListener("dblclick", () => {
   if (zoomScale > 1) { zoomScale = 1; panX = 0; panY = 0; }
   else { zoomScale = 2; }
   applyLupaTransformWithBase();
 });
-
 lupaViewport.addEventListener("mousedown", (e) => {
   if (zoomScale <= 1) return;
   dragging = true;
-  dragStartX = e.clientX;
-  dragStartY = e.clientY;
-  dragOriginX = panX;
-  dragOriginY = panY;
+  dragStartX = e.clientX; dragStartY = e.clientY;
+  dragOriginX = panX; dragOriginY = panY;
   lupaViewport.classList.add("dragging");
   applyLupaTransformWithBase();
 });
@@ -371,28 +378,25 @@ window.addEventListener("mouseup", () => {
   lupaViewport.classList.remove("dragging");
   applyLupaTransformWithBase();
 });
-
 window.addEventListener("keydown", (e) => {
   if (lupaOverlay.hidden) return;
-  if (e.key === "Escape") { closeLupa(); }
-  else if (e.key === "+" || e.key === "=") { setZoom(zoomScale + ZOOM_STEP); }
-  else if (e.key === "-" || e.key === "_") { setZoom(zoomScale - ZOOM_STEP); }
+  if (e.key === "Escape") closeLupa();
+  else if (e.key === "+" || e.key === "=") setZoom(zoomScale + ZOOM_STEP);
+  else if (e.key === "-" || e.key === "_") setZoom(zoomScale - ZOOM_STEP);
   else if (e.key === "0") { zoomScale = 1; panX = 0; panY = 0; applyLupaTransformWithBase(); }
 });
-
 window.addEventListener("resize", () => {
   if (!lupaOverlay.hidden && lupaImg.naturalWidth) {
     fitLupaImageToViewport();
     applyLupaTransformWithBase();
   }
 });
-
 lupaClose.addEventListener("click", closeLupa);
 lupaOverlay.addEventListener("click", (e) => {
   if (e.target === lupaOverlay) closeLupa();
 });
 
-/* ===== Actualización de vista previa al cambiar configuración ===== */
+/* ===== Configuración reactiva ===== */
 [cfg.title, cfg.author, cfg.institution, cfg.date, cfg.fontFamily, cfg.textSize, cfg.background, cfg.fragmentEffect].forEach((el) => {
   if (!el) return;
   el.addEventListener("input", () => updatePreview(false));
@@ -407,23 +411,25 @@ fileInput.addEventListener("change", (e) => {
   files.forEach((file) => {
     const reader = new FileReader();
     reader.onload = (ev) => {
-      items.push({ dataUrl: ev.target.result, caption: "" });
+      items.push({ kind: "image", dataUrl: ev.target.result, caption: "", title: "", notes: "" });
       pending--;
-      if (pending === 0) {
-        render();
-        updatePreview(true);
-      }
+      if (pending === 0) { render(); updatePreview(true); }
     };
     reader.onerror = () => {
       pending--;
-      if (pending === 0) {
-        render();
-        updatePreview(true);
-      }
+      if (pending === 0) { render(); updatePreview(true); }
     };
     reader.readAsDataURL(file);
   });
   fileInput.value = "";
+});
+
+/* ===== Nueva diapositiva de texto ===== */
+addTextSlideBtn.addEventListener("click", () => {
+  items.push({ kind: "text", dataUrl: "", caption: "", title: "", notes: "" });
+  render();
+  previewIndex = items.length; // ir directo a la nueva diapositiva
+  updatePreview(false);
 });
 
 logoInput.addEventListener("change", (e) => {
@@ -458,7 +464,7 @@ importInput.addEventListener("change", (e) => {
       const text = ev.target.result;
       const match = text.match(/<script[^>]*id=["']presentacion-data["'][^>]*>([\s\S]*?)<\/script>/i);
       if (!match) {
-        alert("Este archivo HTML no contiene datos de edición (fue generado con una versión anterior). Solo se puede visualizar.");
+        alert("Este archivo HTML no contiene datos de edición. Solo se puede visualizar.");
         return;
       }
       const data = JSON.parse(match[1]);
@@ -467,7 +473,16 @@ importInput.addEventListener("change", (e) => {
         return;
       }
       items.length = 0;
-      data.items.forEach((it) => items.push({ dataUrl: it.dataUrl || "", caption: it.caption || "" }));
+      data.items.forEach((it) => {
+        const kind = it.kind === "text" || (!it.dataUrl && it.title) ? "text" : "image";
+        items.push({
+          kind,
+          dataUrl: it.dataUrl || "",
+          caption: it.caption || "",
+          title: it.title || "",
+          notes: it.notes || ""
+        });
+      });
 
       logoDataUrl = data.logo || null;
       if (logoDataUrl) {
@@ -503,7 +518,7 @@ importInput.addEventListener("change", (e) => {
 });
 
 newBtn.addEventListener("click", () => {
-  if (items.length > 0 && !confirm("¿Limpiar todas las imágenes y configuración?")) return;
+  if (items.length > 0 && !confirm("¿Limpiar todas las diapositivas y configuración?")) return;
   items.length = 0;
   logoDataUrl = null;
   logoImg.src = "";
@@ -526,36 +541,114 @@ newBtn.addEventListener("click", () => {
 });
 
 function updateCounters() {
-  if (countImagesEl) countImagesEl.textContent = String(items.length);
+  if (countSlidesEl) countSlidesEl.textContent = String(items.length);
   if (logoStatusEl) logoStatusEl.textContent = logoDataUrl ? "Sí" : "No";
 }
+
+/* ===== Render de tarjetas con drag & drop ===== */
+let dragFromIndex = null;
 
 function render() {
   itemsEl.innerHTML = "";
   items.forEach((item, index) => {
     const el = document.createElement("div");
-    el.className = "item";
-    el.innerHTML = `
-      <img src="${item.dataUrl}" alt="Imagen ${index + 1}" />
-      <textarea placeholder="Escribe el reporte de esta imagen..."></textarea>
-      <button class="remove" data-index="${index}">Eliminar</button>
-    `;
-    const textarea = el.querySelector("textarea");
-    textarea.value = item.caption;
-    textarea.addEventListener("input", (e) => {
-      items[index].caption = e.target.value;
-      updatePreview(false);
-    });
+    el.className = "item" + (item.kind === "text" ? " item-text" : "");
+    el.draggable = true;
+    el.dataset.index = index;
+
+    if (item.kind === "text") {
+      el.innerHTML = `
+        <div class="drag-handle" title="Arrastrar para reordenar">⋮⋮</div>
+        <div class="item-fields">
+          <input type="text" class="slide-title" placeholder="Título de la diapositiva (opcional)" />
+          <textarea class="slide-caption" placeholder="Escribe enunciados, párrafos o listas..."></textarea>
+          <textarea class="slide-notes" placeholder="Notas del orador (opcional, se ven con S en la presentación)"></textarea>
+        </div>
+        <div class="item-actions">
+          <button class="move-up" title="Subir">↑</button>
+          <button class="move-down" title="Bajar">↓</button>
+          <button class="remove" data-index="${index}">Eliminar</button>
+        </div>
+      `;
+      const titleInput = el.querySelector(".slide-title");
+      const captionArea = el.querySelector(".slide-caption");
+      const notesArea = el.querySelector(".slide-notes");
+      titleInput.value = item.title;
+      captionArea.value = item.caption;
+      notesArea.value = item.notes;
+      titleInput.addEventListener("input", (e) => { items[index].title = e.target.value; updatePreview(false); });
+      captionArea.addEventListener("input", (e) => { items[index].caption = e.target.value; updatePreview(false); });
+      notesArea.addEventListener("input", (e) => { items[index].notes = e.target.value; });
+    } else {
+      el.innerHTML = `
+        <div class="drag-handle" title="Arrastrar para reordenar">⋮⋮</div>
+        <img src="${item.dataUrl}" alt="Imagen ${index + 1}" />
+        <div class="item-fields">
+          <textarea class="slide-caption" placeholder="Escribe el reporte de esta imagen..."></textarea>
+          <textarea class="slide-notes" placeholder="Notas del orador (opcional)"></textarea>
+        </div>
+        <div class="item-actions">
+          <button class="move-up" title="Subir">↑</button>
+          <button class="move-down" title="Bajar">↓</button>
+          <button class="remove" data-index="${index}">Eliminar</button>
+        </div>
+      `;
+      const captionArea = el.querySelector(".slide-caption");
+      const notesArea = el.querySelector(".slide-notes");
+      captionArea.value = item.caption;
+      notesArea.value = item.notes;
+      captionArea.addEventListener("input", (e) => { items[index].caption = e.target.value; updatePreview(false); });
+      notesArea.addEventListener("input", (e) => { items[index].notes = e.target.value; });
+      el.querySelector("img").addEventListener("click", () => openLupa(item.dataUrl));
+    }
+
     el.querySelector(".remove").addEventListener("click", () => {
       items.splice(index, 1);
       render();
       updatePreview(true);
     });
-    el.querySelector("img").addEventListener("click", () => {
-      openLupa(item.dataUrl);
+    el.querySelector(".move-up").addEventListener("click", () => {
+      if (index === 0) return;
+      [items[index - 1], items[index]] = [items[index], items[index - 1]];
+      render();
+      updatePreview(false);
     });
+    el.querySelector(".move-down").addEventListener("click", () => {
+      if (index === items.length - 1) return;
+      [items[index + 1], items[index]] = [items[index], items[index + 1]];
+      render();
+      updatePreview(false);
+    });
+
+    el.addEventListener("dragstart", (e) => {
+      dragFromIndex = index;
+      el.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+    });
+    el.addEventListener("dragend", () => {
+      el.classList.remove("dragging");
+      dragFromIndex = null;
+      document.querySelectorAll(".item.drag-over").forEach((n) => n.classList.remove("drag-over"));
+    });
+    el.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      if (dragFromIndex === null || dragFromIndex === index) return;
+      el.classList.add("drag-over");
+    });
+    el.addEventListener("dragleave", () => el.classList.remove("drag-over"));
+    el.addEventListener("drop", (e) => {
+      e.preventDefault();
+      el.classList.remove("drag-over");
+      if (dragFromIndex === null || dragFromIndex === index) return;
+      const [moved] = items.splice(dragFromIndex, 1);
+      items.splice(index, 0, moved);
+      render();
+      updatePreview(false);
+    });
+
     itemsEl.appendChild(el);
   });
+
   exportBtn.disabled = items.length === 0;
   updateCounters();
   updatePreviewControls();
@@ -599,6 +692,10 @@ function exportPresentation() {
     </section>`;
 
   const sections = items.map((item) => {
+    const aa = useAutoAnimate ? ' data-auto-animate' : "";
+    const notesHtml = item.notes
+      ? '<aside class="notes">' + escapeHtml(item.notes).replace(/\n/g, "<br />") + '</aside>'
+      : "";
     const lines = item.caption.split("\n").filter((l) => l.trim() !== "");
     const captionHtml = lines
       .map((line) => {
@@ -607,13 +704,25 @@ function exportPresentation() {
         return '<p class="' + fragmentEffect + '">' + content + "</p>";
       })
       .join("");
-    const aa = useAutoAnimate ? ' data-auto-animate' : "";
+
+    if (item.kind === "text") {
+      return `
+        <section${aa} class="text-slide">
+          <div class="text-frame">
+            ${item.title ? '<h2 class="text-title">' + escapeHtml(item.title) + '</h2>' : ""}
+            <div class="text-body" style="font-size:${captionFontSize};">${captionHtml}</div>
+          </div>
+          ${notesHtml}
+        </section>`;
+    }
+
     return `
       <section${aa} class="content-slide">
         <div class="slide-frame">
           <img src="${item.dataUrl}" alt="" class="slide-img" />
           <div class="slide-caption" style="font-size:${captionFontSize};">${captionHtml}</div>
         </div>
+        ${notesHtml}
       </section>`;
   }).join("\n");
 
@@ -628,10 +737,7 @@ function exportPresentation() {
 
   const theme = bgThemes[background] || bgThemes.aurora;
 
-  let zoomCss = "";
-  let zoomHtml = "";
-  let zoomJs = "";
-
+  let zoomCss = "", zoomHtml = "", zoomJs = "";
   if (useZoom) {
     zoomCss = [
       ".zoom-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.94); display: none; align-items: center; justify-content: center; z-index: 9999; cursor: zoom-out; }",
@@ -697,7 +803,13 @@ function exportPresentation() {
   }
 
   const dataJson = JSON.stringify({
-    items: items.map((it) => ({ dataUrl: it.dataUrl, caption: it.caption })),
+    items: items.map((it) => ({
+      kind: it.kind,
+      dataUrl: it.dataUrl || "",
+      caption: it.caption || "",
+      title: it.title || "",
+      notes: it.notes || ""
+    })),
     logo: logoDataUrl,
     config: {
       title, author, institution, date,
@@ -736,6 +848,12 @@ function exportPresentation() {
     "  .slide-frame img { max-height: 52vh; max-width: 100%; border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.4); }",
     "  .slide-caption { line-height: 1.55; color: " + theme.text + "; max-width: 900px; }",
     "  .slide-caption p { margin: 6px 0; }",
+    "  .text-slide { display: flex; justify-content: center; }",
+    "  .text-frame { padding: 40px 48px; border-radius: 24px; background: " + theme.card + "; border: 1px solid " + theme.cardBorder + "; backdrop-filter: blur(16px); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); max-width: 900px; }",
+    "  .text-title { font-size: 40px; margin: 0 0 18px; background: " + theme.titleGrad + "; -webkit-background-clip: text; background-clip: text; color: transparent; }",
+    "  .text-body { line-height: 1.55; color: " + theme.text + "; }",
+    "  .text-body p { margin: 6px 0; }",
+    "  .notes { display: none; }",
     "  .custom-footer { position: fixed; bottom: 14px; right: 20px; font-size: 12px; color: " + theme.muted + "; font-family: var(--font-main); z-index: 10; pointer-events: none; display: flex; align-items: center; gap: 8px; }",
     "  .logo-footer { max-height: 24px; max-width: 72px; object-fit: contain; background: #fff; padding: 2px 6px; border-radius: 5px; }",
     "  .reveal .progress { color: " + theme.progress + "; height: 3px; }",
