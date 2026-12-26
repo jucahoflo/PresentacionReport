@@ -424,11 +424,11 @@ fileInput.addEventListener("change", (e) => {
   fileInput.value = "";
 });
 
-/* ===== Nueva diapositiva de texto ===== */
+/* ===== Nueva diapositiva de texto (independiente de la portada) ===== */
 addTextSlideBtn.addEventListener("click", () => {
   items.push({ kind: "text", dataUrl: "", caption: "", title: "", notes: "" });
   render();
-  previewIndex = items.length; // ir directo a la nueva diapositiva
+  previewIndex = items.length; // ir directo a la nueva diapositiva de contenido
   updatePreview(false);
 });
 
