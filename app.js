@@ -26,16 +26,6 @@ const previewLabel = document.getElementById("previewLabel");
 const previewPrev = document.getElementById("previewPrev");
 const previewNext = document.getElementById("previewNext");
 
-/*
-  items: cada elemento tiene:
-  {
-    kind: "image" | "text",
-    dataUrl: string (solo image),
-    caption: string,
-    title: string (solo text),
-    notes: string
-  }
-*/
 const items = [];
 let logoDataUrl = null;
 let previewIndex = 0;
@@ -55,7 +45,6 @@ const cfg = {
   enableZoom: document.getElementById("enableZoom"),
 };
 
-/* ===== Temas de fondo ===== */
 const bgThemes = {
   aurora: {
     body: "radial-gradient(1200px 800px at 15% -10%, #16306b 0%, transparent 55%), radial-gradient(1000px 700px at 110% 10%, #4a1d7a 0%, transparent 50%), #070a12",
@@ -192,6 +181,43 @@ const sizeMap = {
   xlarge: "32px"
 };
 
+/* ===== Utilidad: dividir texto largo en varias diapositivas ===== */
+const MAX_CHARS_PER_SLIDE = 500; // aprox. 8-10 líneas normales
+const MAX_LINES_PER_SLIDE = 10;
+
+function splitTextForSlides(caption) {
+  const rawLines = caption.split("\n").map((l) => l.trim()).filter((l) => l !== "");
+  const totalChars = rawLines.join(" ").length;
+  if (rawLines.length <= MAX_LINES_PER_SLIDE && totalChars <= MAX_CHARS_PER_SLIDE) {
+    return [{ caption, continuation: 0, totalParts: 1 }];
+  }
+
+  const parts = [];
+  let current = [];
+  let currentChars = 0;
+
+  for (const line of rawLines) {
+    const lineLen = line.length;
+    if (
+      current.length > 0 &&
+      (current.length + 1 > MAX_LINES_PER_SLIDE || currentChars + lineLen > MAX_CHARS_PER_SLIDE)
+    ) {
+      parts.push(current.join("\n"));
+      current = [];
+      currentChars = 0;
+    }
+    current.push(line);
+    currentChars += lineLen + 1;
+  }
+  if (current.length) parts.push(current.join("\n"));
+
+  return parts.map((cap, i) => ({
+    caption: cap,
+    continuation: i,
+    totalParts: parts.length
+  }));
+}
+
 /* ===== Vista previa ===== */
 function updatePreview(resetIndex) {
   const total = items.length + 1;
@@ -235,7 +261,9 @@ function updatePreview(resetIndex) {
   } else {
     const item = items[previewIndex - 1];
     if (item.kind === "text") {
-      const lines = item.caption.split("\n").filter((l) => l.trim() !== "");
+      const parts = splitTextForSlides(item.caption || "");
+      const part = parts[0];
+      const lines = part.caption.split("\n").filter((l) => l.trim() !== "");
       const bodyHtml = lines
         .map((line) => {
           const content = escapeHtml(line);
@@ -247,6 +275,7 @@ function updatePreview(resetIndex) {
         <div class="pv-cover-card" style="background:${theme.card};border:1px solid ${theme.cardBorder};">
           ${item.title ? '<h2 style="margin:0 0 10px;color:' + theme.text + ';font-size:22px;">' + escapeHtml(item.title) + '</h2>' : ""}
           <div class="pv-caption" style="font-size:${textSize};color:${theme.text};">${bodyHtml}</div>
+          ${parts.length > 1 ? '<div style="margin-top:10px;font-size:11px;color:' + theme.muted + ';">Este texto se dividirá automáticamente en ' + parts.length + ' diapositivas.</div>' : ""}
         </div>`;
     } else {
       const lines = item.caption.split("\n").filter((l) => l.trim() !== "");
@@ -424,11 +453,11 @@ fileInput.addEventListener("change", (e) => {
   fileInput.value = "";
 });
 
-/* ===== Nueva diapositiva de texto (independiente de la portada) ===== */
+/* ===== Nueva diapositiva de texto ===== */
 addTextSlideBtn.addEventListener("click", () => {
   items.push({ kind: "text", dataUrl: "", caption: "", title: "", notes: "" });
   render();
-  previewIndex = items.length; // ir directo a la nueva diapositiva de contenido
+  previewIndex = items.length;
   updatePreview(false);
 });
 
@@ -691,12 +720,39 @@ function exportPresentation() {
       </div>
     </section>`;
 
-  const sections = items.map((item) => {
+  /* Construir secciones, dividiendo diapositivas de texto largas */
+  const sectionParts = [];
+  items.forEach((item) => {
+    if (item.kind === "text") {
+      const parts = splitTextForSlides(item.caption || "");
+      parts.forEach((part) => {
+        sectionParts.push({
+          kind: "text",
+          title: part.totalParts > 1
+            ? (item.title ? item.title + " (" + (part.continuation + 1) + "/" + part.totalParts + ")" : "Continuación " + (part.continuation + 1) + "/" + part.totalParts)
+            : item.title,
+          caption: part.caption,
+          notes: part.continuation === 0 ? (item.notes || "") : "",
+          dataUrl: ""
+        });
+      });
+    } else {
+      sectionParts.push({
+        kind: "image",
+        title: "",
+        caption: item.caption || "",
+        notes: item.notes || "",
+        dataUrl: item.dataUrl
+      });
+    }
+  });
+
+  const sections = sectionParts.map((part) => {
     const aa = useAutoAnimate ? ' data-auto-animate' : "";
-    const notesHtml = item.notes
-      ? '<aside class="notes">' + escapeHtml(item.notes).replace(/\n/g, "<br />") + '</aside>'
+    const notesHtml = part.notes
+      ? '<aside class="notes">' + escapeHtml(part.notes).replace(/\n/g, "<br />") + '</aside>'
       : "";
-    const lines = item.caption.split("\n").filter((l) => l.trim() !== "");
+    const lines = part.caption.split("\n").filter((l) => l.trim() !== "");
     const captionHtml = lines
       .map((line) => {
         const content = escapeHtml(line);
@@ -705,11 +761,11 @@ function exportPresentation() {
       })
       .join("");
 
-    if (item.kind === "text") {
+    if (part.kind === "text") {
       return `
         <section${aa} class="text-slide">
           <div class="text-frame">
-            ${item.title ? '<h2 class="text-title">' + escapeHtml(item.title) + '</h2>' : ""}
+            ${part.title ? '<h2 class="text-title">' + escapeHtml(part.title) + '</h2>' : ""}
             <div class="text-body" style="font-size:${captionFontSize};">${captionHtml}</div>
           </div>
           ${notesHtml}
@@ -719,7 +775,7 @@ function exportPresentation() {
     return `
       <section${aa} class="content-slide">
         <div class="slide-frame">
-          <img src="${item.dataUrl}" alt="" class="slide-img" />
+          <img src="${part.dataUrl}" alt="" class="slide-img" />
           <div class="slide-caption" style="font-size:${captionFontSize};">${captionHtml}</div>
         </div>
         ${notesHtml}
@@ -844,14 +900,14 @@ function exportPresentation() {
     "  .cover-author { font-size: 22px; color: " + theme.text + "; margin: 8px 0 4px; font-weight: 600; opacity: .92; }",
     "  .cover-meta { font-size: 15px; color: " + theme.muted + "; margin: 4px 0; }",
     "  .logo-cover { max-height: 86px; max-width: 260px; object-fit: contain; margin-bottom: 22px; background: #fff; padding: 8px 14px; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.25); }",
-    "  .slide-frame { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 26px 30px; border-radius: 24px; background: " + theme.card + "; border: 1px solid " + theme.cardBorder + "; backdrop-filter: blur(16px); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); }",
+    "  .slide-frame { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 26px 30px; border-radius: 24px; background: " + theme.card + "; border: 1px solid " + theme.cardBorder + "; backdrop-filter: blur(16px); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); max-height: 90%; overflow: auto; }",
     "  .slide-frame img { max-height: 52vh; max-width: 100%; border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.4); }",
     "  .slide-caption { line-height: 1.55; color: " + theme.text + "; max-width: 900px; }",
     "  .slide-caption p { margin: 6px 0; }",
-    "  .text-slide { display: flex; justify-content: center; }",
-    "  .text-frame { padding: 40px 48px; border-radius: 24px; background: " + theme.card + "; border: 1px solid " + theme.cardBorder + "; backdrop-filter: blur(16px); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); max-width: 900px; }",
+    "  .text-slide { display: flex; justify-content: center; align-items: center; }",
+    "  .text-frame { padding: 40px 48px; border-radius: 24px; background: " + theme.card + "; border: 1px solid " + theme.cardBorder + "; backdrop-filter: blur(16px); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); max-width: 1000px; max-height: 86%; overflow: auto; }",
     "  .text-title { font-size: 40px; margin: 0 0 18px; background: " + theme.titleGrad + "; -webkit-background-clip: text; background-clip: text; color: transparent; }",
-    "  .text-body { line-height: 1.55; color: " + theme.text + "; }",
+    "  .text-body { line-height: 1.5; color: " + theme.text + "; }",
     "  .text-body p { margin: 6px 0; }",
     "  .notes { display: none; }",
     "  .custom-footer { position: fixed; bottom: 14px; right: 20px; font-size: 12px; color: " + theme.muted + "; font-family: var(--font-main); z-index: 10; pointer-events: none; display: flex; align-items: center; gap: 8px; }",
