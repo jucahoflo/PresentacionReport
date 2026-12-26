@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PresentacionReport — Generador futurista</title>
+  <title>PresentacionReport — Generador profesional</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -27,17 +27,19 @@
         <label for="fileInput" class="btn btn-glow">＋ Agregar imágenes</label>
         <input id="fileInput" type="file" accept="image/*" multiple hidden />
 
+        <button id="addTextSlideBtn" class="btn btn-glow">＋ Diapositiva de texto</button>
+
         <label for="logoInput" class="btn">◈ Agregar logo</label>
         <input id="logoInput" type="file" accept="image/*" hidden />
 
-        <label for="importInput" class="btn">↺ Abrir presentación</label>
+        <label for="importInput" class="btn">↺ Abrir presentación (.html)</label>
         <input id="importInput" type="file" accept=".html,text/html" hidden />
 
         <button id="exportBtn" class="btn btn-primary btn-glow" disabled>⤓ Exportar presentación</button>
         <button id="newBtn" class="btn btn-danger">✕ Nueva presentación</button>
       </div>
       <div class="uploader-hint">
-        <span>Imágenes: <strong id="countImages">0</strong></span>
+        <span>Diapositivas: <strong id="countSlides">0</strong></span>
         <span>Logo: <strong id="logoStatus">No</strong></span>
       </div>
     </section>
